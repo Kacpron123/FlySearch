@@ -1,0 +1,14 @@
+# PYTHON
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# virtual env
+.venv/
+venv/
+
+# test / tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

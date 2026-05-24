@@ -1,0 +1,21 @@
+# ENV / SECRETS
+.env
+.env.*
+
+# IDEs
+.vscode/
+.idea/
+.zed
+
+# SYSTEM
+.DS_Store
+Thumbs.db
+
+# LOGS (global)
+*.log
+
+# DOCKER VOLUMES
+neo4j/data/
+neo4j/logs/
+neo4j/import/
+neo4j/plugins/
