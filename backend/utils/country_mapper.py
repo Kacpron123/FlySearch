@@ -44,7 +44,8 @@ class CountryMapper:
                 "MATCH (c:Country) "
                 "WHERE c.code = $code OR c.iso_code = $code OR c.dafif_code = $code "
                 "RETURN c.name as name, c.code as code, "
-                "       c.iso_code as iso_code, c.dafif_code as dafif_code",
+                "       c.iso_code as iso_code, c.dafif_code as dafif_code "
+                "LIMIT 1",  # Add LIMIT to ensure single result
                 code=code
             )
             record = result.single()
