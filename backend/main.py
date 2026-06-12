@@ -5,9 +5,11 @@ REST API for flight search using FastAPI.
 from fastapi import FastAPI, HTTPException, Query
 from typing import List, Optional, Dict
 from pydantic import BaseModel, Field, ConfigDict
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import sys
 from pathlib import Path
+from unidecode import unidecode
 
 # Add backend to path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -315,41 +317,69 @@ async def get_airport_connections(request: AirportConnectionsRequest):
 @app.post("/airports/search", response_model=List[AirportInfo], tags=["Airports"])
 async def search_airports(request: AirportSearchRequest):
     """
-    Search airports by name, city, or code.
+    Search airports by name, city, code, or country.
 
     Send JSON body:
     {
-        "query": "warsaw",
+        "query": "poland",
         "limit": 10
     }
     """
     if not test_connection():
         raise HTTPException(status_code=503, detail="Database connection failed")
 
+    normalized_query = unidecode(request.query.lower())
+
     with get_session() as session:
-        result = session.run(
-            """
-            MATCH (a:Airport)
-            WHERE a.code CONTAINS $query
-               OR a.name CONTAINS $query
-               OR a.city CONTAINS $query
-            OPTIONAL MATCH (a)-[:LOCATED_IN]->(c:Country)
-            RETURN a.code as code,
-                   a.name as name,
-                   a.city as city,
-                   c.name as country,
-                   c.iso_code as country_code,
-                   a.lat as latitude,
-                   a.lng as longitude
-            LIMIT $limit
-            """,
-            query=request.query.upper(),
-            limit=request.limit
-        )
+        # Sprawdź czy istnieje kraj pasujący do zapytania
+        country_check = session.run(
+            "MATCH (c:Country) WHERE toLower(c.name) CONTAINS $norm_query RETURN c.name LIMIT 1",
+            norm_query=normalized_query
+        ).single()
+
+        if country_check:
+            # Znaleziono kraj – szukaj tylko lotnisk w tym kraju
+            result = session.run(
+                """
+                MATCH (a:Airport)-[:LOCATED_IN]->(c:Country)
+                WHERE toLower(c.name) CONTAINS $norm_query
+                RETURN a.code as code,
+                       a.name as name,
+                       a.city as city,
+                       c.name as country,
+                       c.iso_code as country_code,
+                       a.lat as latitude,
+                       a.lng as longitude
+                LIMIT $limit
+                """,
+                norm_query=normalized_query,
+                limit=request.limit
+            )
+        else:
+            # Brak kraju – szukaj po kodzie, nazwie lub mieście lotniska
+            result = session.run(
+                """
+                MATCH (a:Airport)
+                OPTIONAL MATCH (a)-[:LOCATED_IN]->(c:Country)
+                WHERE toLower(a.code) CONTAINS $norm_query
+                   OR toLower(a.name) CONTAINS $norm_query
+                   OR toLower(a.city) CONTAINS $norm_query
+                RETURN a.code as code,
+                       a.name as name,
+                       a.city as city,
+                       c.name as country,
+                       c.iso_code as country_code,
+                       a.lat as latitude,
+                       a.lng as longitude
+                LIMIT $limit
+                """,
+                norm_query=normalized_query,
+                limit=request.limit
+            )
+
         airports = [dict(record) for record in result]
 
     return airports
-
 
 # Country endpoints (POST with JSON body)
 @app.post("/countries/all", tags=["Countries"])
@@ -413,6 +443,14 @@ async def get_statistics():
             stats["routes"] = record["routes"]
 
     return stats
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # w prod ustaw konkretny adres frontendu
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "requests>=2.34.2",
     "tqdm>=4.68.2",
+    "unidecode>=1.4.0",
     "uvicorn>=0.48.0",
 ]
 
