@@ -89,6 +89,7 @@ class AirportInfo(BaseModel):
 
 class FlightPathResponse(BaseModel):
     path: List[str]
+    airport_names: List[str] = Field(default_factory=list)
     from_airport: str = Field(alias="from")
     to_airport: str = Field(alias="to")
     stops: int
@@ -190,6 +191,7 @@ async def search_flights(request: FlightSearchRequest):
         path_dict = path.to_dict()
         response.append({
             "path": path_dict["path"],
+            "airport_names": path_dict.get("airport_names", []),
             "from": path_dict["from"],
             "to": path_dict["to"],
             "stops": path_dict["stops"],
@@ -316,67 +318,38 @@ async def get_airport_connections(request: AirportConnectionsRequest):
 
 @app.post("/airports/search", response_model=List[AirportInfo], tags=["Airports"])
 async def search_airports(request: AirportSearchRequest):
-    """
-    Search airports by name, city, code, or country.
-
-    Send JSON body:
-    {
-        "query": "poland",
-        "limit": 10
-    }
-    """
     if not test_connection():
         raise HTTPException(status_code=503, detail="Database connection failed")
 
     normalized_query = unidecode(request.query.lower())
 
     with get_session() as session:
-        # Sprawdź czy istnieje kraj pasujący do zapytania
-        country_check = session.run(
-            "MATCH (c:Country) WHERE toLower(c.name) CONTAINS $norm_query RETURN c.name LIMIT 1",
-            norm_query=normalized_query
-        ).single()
-
-        if country_check:
-            # Znaleziono kraj – szukaj tylko lotnisk w tym kraju
-            result = session.run(
-                """
-                MATCH (a:Airport)-[:LOCATED_IN]->(c:Country)
-                WHERE toLower(c.name) CONTAINS $norm_query
-                RETURN a.code as code,
-                       a.name as name,
-                       a.city as city,
-                       c.name as country,
-                       c.iso_code as country_code,
-                       a.lat as latitude,
-                       a.lng as longitude
-                LIMIT $limit
-                """,
-                norm_query=normalized_query,
-                limit=request.limit
-            )
-        else:
-            # Brak kraju – szukaj po kodzie, nazwie lub mieście lotniska
-            result = session.run(
-                """
-                MATCH (a:Airport)
-                OPTIONAL MATCH (a)-[:LOCATED_IN]->(c:Country)
-                WHERE toLower(a.code) CONTAINS $norm_query
-                   OR toLower(a.name) CONTAINS $norm_query
-                   OR toLower(a.city) CONTAINS $norm_query
-                RETURN a.code as code,
-                       a.name as name,
-                       a.city as city,
-                       c.name as country,
-                       c.iso_code as country_code,
-                       a.lat as latitude,
-                       a.lng as longitude
-                LIMIT $limit
-                """,
-                norm_query=normalized_query,
-                limit=request.limit
-            )
-
+        result = session.run(
+            """
+            MATCH (a:Airport)
+            OPTIONAL MATCH (a)-[:LOCATED_IN]->(c:Country)
+            WHERE toLower(a.code) CONTAINS $norm_query
+               OR toLower(a.name) CONTAINS $norm_query
+               OR toLower(a.city) CONTAINS $norm_query
+               OR toLower(c.name) CONTAINS $norm_query
+            RETURN a.code as code,
+                   a.name as name,
+                   a.city as city,
+                   c.name as country,
+                   c.iso_code as country_code,
+                   a.lat as latitude,
+                   a.lng as longitude
+            ORDER BY
+               CASE WHEN toLower(a.city) = $norm_query THEN 1
+                    WHEN toLower(a.name) = $norm_query THEN 2
+                    WHEN toLower(a.code) = $norm_query THEN 3
+                    ELSE 4 END,
+               a.name
+            LIMIT $limit
+            """,
+            norm_query=normalized_query,
+            limit=request.limit
+        )
         airports = [dict(record) for record in result]
 
     return airports

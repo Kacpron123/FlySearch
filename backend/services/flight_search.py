@@ -17,6 +17,7 @@ from app.db import get_session
 class FlightPath:
     """Represents a flight path between airports"""
     path: List[str]
+    airport_names: List[str]
     airlines: List[str]
     stops: int
     total_distance: Optional[float] = None
@@ -24,6 +25,7 @@ class FlightPath:
     def to_dict(self) -> Dict:
         return {
             "path": self.path,
+            "airport_names": self.airport_names,
             "from": self.path[0] if self.path else None,
             "to": self.path[-1] if self.path else None,
             "stops": self.stops,
@@ -37,7 +39,13 @@ class FlightSearchService:
 
     def __init__(self):
         self._graph_cache = None
+        self._airport_names = self._load_airport_names()
 
+    def _load_airport_names(self):
+        """Ładuje mapę kod IATA -> nazwa lotniska"""
+        with get_session() as session:
+            result = session.run("MATCH (a:Airport) RETURN a.code as code, a.name as name")
+            return {record["code"]: record["name"] for record in result}
     def find_direct_flights(self, source: str, dest: str) -> List[Dict]:
         """Find direct flights using Route nodes"""
         with get_session() as session:
@@ -123,8 +131,10 @@ class FlightSearchService:
                 current, path, airlines, stops = queue.popleft()
 
                 if current == dest and stops > 0:
+                    names = [self._airport_names.get(code, code) for code in path]
                     paths.append(FlightPath(
-                        path=path.copy(),
+                        path=path,
+                        airport_names=names,   # <--- nowe pole
                         airlines=airlines.copy(),
                         stops=stops - 1
                     ))

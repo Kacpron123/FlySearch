@@ -36,29 +36,47 @@ export default function FlightSearch() {
   return (
     <div className="bg-white rounded-xl shadow p-6">
       <div className="grid md:grid-cols-3 gap-4 mb-6">
-        <input
-          type="text"
-          placeholder="Lotnisko źródłowe (np. WAW)"
-          value={source}
-          onChange={(e) => setSource(e.target.value.toUpperCase())}
-          className="border rounded-lg px-4 py-2"
-        />
-        <input
-          type="text"
-          placeholder="Lotnisko docelowe (np. LHR)"
-          value={destination}
-          onChange={(e) => setDestination(e.target.value.toUpperCase())}
-          className="border rounded-lg px-4 py-2"
-        />
-        <input
-          type="number"
-          placeholder="Maks. przesiadki"
-          value={maxStops}
-          onChange={(e) => setMaxStops(Number(e.target.value))}
-          min="0"
-          max="5"
-          className="border rounded-lg px-4 py-2"
-        />
+
+        <div className="flex flex-col">
+          <label className="text-sm text-gray-600 mb-1">
+            Lotnisko źródłowe
+          </label>
+          <input
+            type="text"
+            placeholder="np. WAW"
+            value={source}
+            onChange={(e) => setSource(e.target.value.toUpperCase())}
+            className="border rounded-lg px-4 py-2"
+          />
+        </div>
+
+        <div className="flex flex-col">
+          <label className="text-sm text-gray-600 mb-1">
+            Lotnisko docelowe
+          </label>
+          <input
+            type="text"
+            placeholder="np. LHR"
+            value={destination}
+            onChange={(e) => setDestination(e.target.value.toUpperCase())}
+            className="border rounded-lg px-4 py-2"
+          />
+        </div>
+
+        <div className="flex flex-col">
+          <label className="text-sm text-gray-600 mb-1">
+            Maksymalna liczba przesiadek
+          </label>
+          <input
+            type="number"
+            value={maxStops}
+            onChange={(e) => setMaxStops(Number(e.target.value))}
+            min="0"
+            max="5"
+            className="border rounded-lg px-4 py-2"
+          />
+        </div>
+
       </div>
       <button
         onClick={searchFlights}
@@ -75,8 +93,12 @@ export default function FlightSearch() {
           <h3 className="text-xl font-semibold mb-3">Znalezione połączenia:</h3>
           {results.map((route, idx) => (
             <div key={idx} className="border-t py-3 first:border-t-0">
-              <div className="font-mono text-lg">
-                {route.path.join(' → ')}
+              <div className="flex flex-col">
+                {(route.airport_names || route.path).map((airport, index) => (
+                  <span key={index}>
+                    {airport}
+                  </span>
+                ))}
               </div>
               <div className="text-gray-600">
                 Przesiadki: {route.stops} &nbsp;|&nbsp;
