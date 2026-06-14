@@ -2,13 +2,30 @@ import { useState } from 'react';
 
 const API_BASE = 'http://localhost:8000';
 
-export default function FlightSearch() {
+interface Coordinate {
+  lat: number;
+  lng: number;
+}
+
+interface FlightPath {
+  path: string[];
+  airport_names: string[];
+  coordinates: Coordinate[];
+  from: string;
+  to: string;
+  stops: number;
+  airlines: string[];
+  total_distance?: number;
+}
+
+// Komponent otrzymuje funkcję onSelectFlight, którą wywoła po kliknięciu w wynik
+export default function FlightSearch({ onSelectFlight }: { onSelectFlight: (f: FlightPath) => void }) {
   const [source, setSource] = useState('WAW');
   const [destination, setDestination] = useState('LHR');
   const [maxStops, setMaxStops] = useState(2);
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState(null);
-  const [error, setError] = useState(null);
+  const [results, setResults] = useState<FlightPath[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const searchFlights = async () => {
     setLoading(true);
@@ -20,13 +37,10 @@ export default function FlightSearch() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ source, destination, max_stops: maxStops }),
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || 'Błąd wyszukiwania');
-      }
       const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Błąd wyszukiwania');
       setResults(data);
-    } catch (err) {
+    } catch (err: any) {
       setError(err.message);
     } finally {
       setLoading(false);
@@ -34,85 +48,62 @@ export default function FlightSearch() {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow p-6">
-      <div className="grid md:grid-cols-3 gap-4 mb-6">
-
-        <div className="flex flex-col">
-          <label className="text-sm text-gray-600 mb-1">
-            Airport source
-          </label>
-          <input
-            type="text"
-            placeholder="np. WAW"
-            value={source}
-            onChange={(e) => setSource(e.target.value.toUpperCase())}
-            className="border rounded-lg px-4 py-2"
-          />
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-sm text-gray-600 mb-1">
-            Airport destination
-          </label>
-          <input
-            type="text"
-            placeholder="np. LHR"
-            value={destination}
-            onChange={(e) => setDestination(e.target.value.toUpperCase())}
-            className="border rounded-lg px-4 py-2"
-          />
-        </div>
-
-        <div className="flex flex-col">
-          <label className="text-sm text-gray-600 mb-1">
-            Max number of stops
-          </label>
-          <input
-            type="number"
-            value={maxStops}
-            onChange={(e) => setMaxStops(Number(e.target.value))}
-            min="0"
-            max="5"
-            className="border rounded-lg px-4 py-2"
-          />
-        </div>
-
+    <div className="space-y-4">
+      {/* Pola wyszukiwania */}
+      <div className="grid grid-cols-1 gap-3">
+        <input
+          type="text"
+          placeholder="Skąd? (np. WAW lub Warsaw)"
+          value={source}
+          onChange={(e) => setSource(e.target.value.toUpperCase())}
+          className="border rounded-lg px-4 py-2"
+        />
+        <input
+          type="text"
+          placeholder="Dokąd? (np. LHR lub London)"
+          value={destination}
+          onChange={(e) => setDestination(e.target.value.toUpperCase())}
+          className="border rounded-lg px-4 py-2"
+        />
+        <input
+          type="number"
+          value={maxStops}
+          onChange={(e) => setMaxStops(Number(e.target.value))}
+          placeholder="Max przesiadek"
+          className="border rounded-lg px-4 py-2"
+        />
       </div>
+
       <button
         onClick={searchFlights}
         disabled={loading}
-        className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
+        className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
       >
         {loading ? 'Szukam...' : 'Szukaj lotów'}
       </button>
 
-      {error && <div className="mt-4 p-3 bg-red-100 text-red-700 rounded">{error}</div>}
+      {error && <div className="p-3 bg-red-100 text-red-700 rounded text-sm">{error}</div>}
 
-      {results && results.length > 0 && (
-        <div className="mt-6">
-          <h3 className="text-xl font-semibold mb-3">Found flights:</h3>
-          {results.map((route, idx) => (
-            <div key={idx} className="border-t py-3 first:border-t-0">
-              <div className="flex flex-col">
-                {(route.airport_names || route.path).map((airport, index) => (
-                  <span key={index}>
-                    {airport}
-                  </span>
-                ))}
-              </div>
-              <div className="text-gray-600">
-                Stops: {route.stops} &nbsp;|&nbsp;
-                Airlines: {route.airlines.join(', ')}
-              </div>
+      {/* Lista wyników */}
+      <div className="space-y-2 mt-4">
+        {results?.map((flight, idx) => (
+          <div
+            key={idx}
+            // To jest kluczowy moment: kliknięcie wywołuje funkcję onSelectFlight,
+            // która przekazuje obiekt lotu do App.tsx, a ta do FlightMap
+            onClick={() => onSelectFlight(flight)}
+            className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition shadow-sm"
+          >
+            <div className="font-bold text-gray-800">{flight.from} ➔ {flight.to}</div>
+            <div className="text-sm text-gray-600">
+              {flight.stops} przesiadki | ~{flight.total_distance} km
             </div>
-          ))}
-        </div>
-      )}
-      {results && results.length === 0 && !error && (
-        <div className="mt-4 text-yellow-700 bg-yellow-50 p-3 rounded">
-          No flights found for these criteria.
-        </div>
-      )}
+            <div className="text-xs text-gray-500 truncate mt-1">
+              {flight.airlines.join(', ')}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

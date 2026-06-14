@@ -30,7 +30,7 @@ files = {
         "path": DATA_DIR / "planes.dat",
     },
     "countries": {
-        "url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat",
+        "url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/countries.dat",
         "path": DATA_DIR / "countries.dat",
     },
 }
@@ -161,11 +161,12 @@ def import_to_neo4j():
                 if len(airports_batch) >= 500:
                     session.run(
                         "UNWIND $batch AS row "
-                        "MERGE (a:Airport {code: row.code}) "
-                        "SET a.name = row.name, a.city = row.city, "
-                        "    a.lat = row.lat, a.lng = row.lng "
-                        "WITH row, a "
                         "MATCH (c:Country {name: row.country}) "
+                        "MERGE (city:City {name: row.city, country_name: row.country}) "
+                        "MERGE (city)-[:IN_COUNTRY]->(c) "
+                        "MERGE (a:Airport {code: row.code}) "
+                        "SET a.name = row.name, a.lat = row.lat, a.lng = row.lng "
+                        "MERGE (a)-[:IN_CITY]->(city) "
                         "MERGE (a)-[:LOCATED_IN]->(c)",
                         batch=airports_batch,
                     )
@@ -173,11 +174,12 @@ def import_to_neo4j():
             if airports_batch:
                 session.run(
                     "UNWIND $batch AS row "
-                    "MERGE (a:Airport {code: row.code}) "
-                    "SET a.name = row.name, a.city = row.city, "
-                        "a.lat = row.lat, a.lng = row.lng "
-                    "WITH row, a "
                     "MATCH (c:Country {name: row.country}) "
+                    "MERGE (city:City {name: row.city, country_name: row.country}) "
+                    "MERGE (city)-[:IN_COUNTRY]->(c) "
+                    "MERGE (a:Airport {code: row.code}) "
+                    "SET a.name = row.name, a.lat = row.lat, a.lng = row.lng "
+                    "MERGE (a)-[:IN_CITY]->(city) "
                     "MERGE (a)-[:LOCATED_IN]->(c)",
                     batch=airports_batch,
                 )
@@ -314,8 +316,11 @@ def import_to_neo4j():
                         "MATCH (end:Airport {code: row.dest}) "
                         "MATCH (al:Airline {id: row.airline_id}) "
                         "CREATE (route:Route {id: row.route_id}) "
+                        "SET route.distance_km = point.distance(point({latitude: start.lat, longitude: start.lng}), point({latitude: end.lat, longitude: end.lng})) / 1000.0 "
                         "MERGE (start)-[:DEPARTS_FROM]->(route) "
                         "MERGE (route)-[:ARRIVES_AT]->(end) "
+                        "MERGE (start)-[df:DIRECT_FLIGHT_TO]->(end) "
+                        "SET df.distance_km = route.distance_km "
                         "MERGE (al)-[:OPERATES]->(route) "
                         "WITH route, row "
                         "UNWIND row.plane_codes AS p_code "
@@ -331,8 +336,11 @@ def import_to_neo4j():
                     "MATCH (end:Airport {code: row.dest}) "
                     "MATCH (al:Airline {id: row.airline_id}) "
                     "CREATE (route:Route {id: row.route_id}) "
+                    "SET route.distance_km = point.distance(point({latitude: start.lat, longitude: start.lng}), point({latitude: end.lat, longitude: end.lng})) / 1000.0 "
                     "MERGE (start)-[:DEPARTS_FROM]->(route) "
                     "MERGE (route)-[:ARRIVES_AT]->(end) "
+                    "MERGE (start)-[df:DIRECT_FLIGHT_TO]->(end) "
+                    "SET df.distance_km = route.distance_km "
                     "MERGE (al)-[:OPERATES]->(route) "
                     "WITH route, row "
                     "UNWIND row.plane_codes AS p_code "
@@ -342,6 +350,22 @@ def import_to_neo4j():
                 )
         print(f"  ✅ Created {total_routes} routes (skipped {skipped_routes} invalid entries)")
 
+# --- 7. CALCULATE PAGERANK (HUB SCORE) ---
+    print("Calculating PageRank (Hub Scores)...")
+    with get_session() as session:
+        try:
+            session.run(
+                "CALL gds.graph.project('airports_graph', 'Airport', 'DIRECT_FLIGHT_TO')"
+            )
+            session.run(
+                "CALL gds.pageRank.write('airports_graph', { "
+                "maxIterations: 20, dampingFactor: 0.85, writeProperty: 'hub_score' "
+                "})"
+            )
+            session.run("CALL gds.graph.drop('airports_graph') YIELD graphName")
+            print("  ✅ PageRank calculated successfully!")
+        except Exception as e:
+            print(f"  ⚠️ Could not calculate PageRank: {e}")
     # --- SUMMARY ---
     print("\n" + "=" * 50)
     print("📊 IMPORT SUMMARY")
