@@ -10,14 +10,24 @@ from contextlib import asynccontextmanager
 import sys
 from pathlib import Path
 from unidecode import unidecode
+# from pyopensky.trino import Trino
+from datetime import datetime, timezone
+from opensky_api import OpenSkyApi
 
 # Add backend to path
 sys.path.insert(0, str(Path(__file__).parent))
 
+from app.config import OPENSKY_PASSWORD, OPENSKY_USERNAME
 from services.flight_search import FlightSearchService
 from utils.country_mapper import CountryMapper
 from app.db import test_connection, get_session, close_connection
 
+class HistoricalFlightRequest(BaseModel):
+    """Request model for historical flight search"""
+    source: str = Field(..., description="Source airport ICAO code", min_length=2, max_length=4)
+    destination: str = Field(..., description="Destination airport ICAO code", min_length=2, max_length=4)
+    date: str = Field(..., description="Flight date in YYYY-MM-DD format")
+    limit: int = Field(10, description="Maximum number of flights", ge=1, le=100)
 
 # Request/Response Models
 class FlightSearchRequest(BaseModel):
@@ -150,6 +160,69 @@ async def health_check():
         "database": "connected" if db_connected else "disconnected"
     }
 
+@app.post("/flights/history", response_model=List[Dict], tags=["Flights"])
+async def get_historical_flights(request: HistoricalFlightRequest):
+    """
+    Fetch historical flights that arrived at a given airport on a specific date.
+    """
+    if not test_connection():
+        raise HTTPException(status_code=503, detail="Database connection failed")
+
+    # 1. Konwersja daty na timestampy (początek i koniec dnia UTC)
+    try:
+        start_dt = datetime.strptime(request.date, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        start_ts = int(start_dt.timestamp())
+        # Koniec dnia UTC: start + 86399 sekund
+        end_ts = start_ts + 86399
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD.")
+
+    # 2. Inicjalizacja API (anonimowa, bez klucza)
+
+
+    try:
+        api = OpenSkyApi()
+        flights = api.get_arrivals_by_airport(airport=request.source, begin=start_ts, end=end_ts)
+    except Exception as e:
+        # Sprawdźmy, czy to błąd związany z brakiem danych historycznych
+        error_msg = str(e)
+        if "404" in error_msg or "400" in error_msg or "No data" in error_msg:
+            raise HTTPException(status_code=404, detail=f"No historical flights available for this airport on the given date. OpenSky API may not provide historical data for anonymous users.")
+        else:
+            raise HTTPException(status_code=500, detail=f"OpenSky API error: {error_msg}")
+
+    if not flights:
+        raise HTTPException(status_code=404, detail="No flights found for this airport on the given date.")
+    flights_data = []
+    try:
+        # 3. Pobranie listy przylotów na dane lotnisko w zadanym przedziale czasowym
+        flights = api.get_arrivals_by_airport(
+            airport=request.source,
+            begin=start_ts,
+            end=end_ts
+        )
+
+        if flights is None:
+            raise HTTPException(status_code=404, detail="No historical flights found for this connection on the given date.")
+
+        # 4. Formatowanie odpowiedzi
+        for flight in flights:
+            flights_data.append({
+                "callsign": flight.callsign,
+                "origin": flight.estDepartureAirport,
+                "number": flight.number,
+                "departure_time": flight.firstSeen,
+                "arrival_time": flight.lastSeen,
+                "aircraft_code": flight.icao24,
+                "airline": flight.airline,
+            })
+            if len(flights_data) >= request.limit:
+                break
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OpenSky API error: {str(e)}")
+
+    return flights_data
 
 # Flight search endpoints (POST with JSON body)
 @app.post("/flights/search", response_model=List[FlightPathResponse], tags=["Flights"])
@@ -424,7 +497,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 if __name__ == "__main__":
     import uvicorn

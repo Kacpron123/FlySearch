@@ -92,7 +92,7 @@ class FlightSearchService:
         dest = dest.upper()
 
         if source == dest:
-            return [FlightPath(path=[source], airlines=[], stops=0)]
+            return [FlightPath(path=[source], airport_names=[], airlines=[], stops=0)]
 
         with get_session() as session:
             # Build graph using Route nodes
@@ -196,8 +196,12 @@ class FlightSearchService:
                     airline = self._get_airline_for_route(airports[i], airports[i+1])
                     airlines.append(airline)
 
+                # Pobierz nazwy lotnisk
+                names = [self._airport_names.get(code, code) for code in airports]
+
                 return FlightPath(
                     path=airports,
+                    airport_names=names,
                     airlines=airlines,
                     stops=stops
                 )
@@ -245,15 +249,15 @@ class FlightSearchService:
             result = session.run(
                 """
                 MATCH (a:Airport)
-                WHERE a.code CONTAINS $query
-                   OR a.name CONTAINS $query
-                   OR a.city CONTAINS $query
+                WHERE a.code CONTAINS $norm_query
+                   OR a.name CONTAINS $norm_query
+                   OR a.city CONTAINS $norm_query
                 RETURN a.code as code,
                        a.name as name,
                        a.city as city
                 LIMIT $limit
                 """,
-                query=query.upper(),
+                norm_query=query.upper(),
                 limit=limit
             )
             return [dict(record) for record in result]

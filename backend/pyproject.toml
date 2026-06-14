@@ -5,13 +5,16 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "dotenv>=0.9.9",
     "fastapi>=0.136.3",
     "neo4j>=6.2.0",
     "pandas>=3.0.3",
     "pydantic>=2.13.4",
+    "pyopensky>=2.16",
     "python-dotenv>=1.2.2",
     "requests>=2.34.2",
     "tqdm>=4.68.2",
+    "trino>=0.337.0",
     "unidecode>=1.4.0",
     "uvicorn>=0.48.0",
 ]

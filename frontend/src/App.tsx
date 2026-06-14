@@ -2,6 +2,7 @@ import { useState } from 'react';
 import FlightSearch from './components/FlightSearch';
 import AirportSearch from './components/AirportSearch';
 import Statistics from './components/Statistics';
+import HistoricalFlightSearch from './components/HistoricalFlightSearch';
 
 function App() {
   const [activeTab, setActiveTab] = useState('flights');
@@ -12,7 +13,7 @@ function App() {
         <h1 className="text-3xl font-bold text-center mb-6">✈️ Flight Search</h1>
 
         <div className="flex justify-center gap-4 mb-8">
-          {['flights', 'airports', 'stats'].map((tab) => (
+          {['flights', 'airports', 'stats', 'history'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -25,6 +26,7 @@ function App() {
               {tab === 'flights' && '🔍 Znajdź lot'}
               {tab === 'airports' && '🛫 Szukaj lotniska'}
               {tab === 'stats' && '📊 Statystyki'}
+              {tab === 'history' && 'History'}
             </button>
           ))}
         </div>
@@ -32,6 +34,7 @@ function App() {
         {activeTab === 'flights' && <FlightSearch />}
         {activeTab === 'airports' && <AirportSearch />}
         {activeTab === 'stats' && <Statistics />}
+        {activeTab === 'history' && <HistoricalFlightSearch />}
       </div>
     </div>
   );
