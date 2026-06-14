@@ -25,6 +25,7 @@ export default function FlightSearch({ onSelectFlight }: { onSelectFlight: (f: F
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<FlightPath[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const searchFlights = async () => {
     setLoading(true);
@@ -86,8 +87,15 @@ export default function FlightSearch({ onSelectFlight }: { onSelectFlight: (f: F
         {results?.map((flight, idx) => (
           <div
             key={idx}
-            onClick={() => onSelectFlight(flight)}
-            className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-500 transition shadow-sm"
+            onClick={() => {
+              onSelectFlight(flight);
+              setSelectedIdx(idx);
+            }}
+            className={`p-4 border rounded-lg cursor-pointer transition shadow-sm ${
+                selectedIdx === idx
+                  ? 'border-blue-500 bg-blue-100 ring-2 ring-blue-200'
+                  : 'border-gray-200 bg-white hover:border-blue-300'
+              }`}
           >
             <div className="font-bold text-gray-800">{flight.from} ➔ {flight.to}</div>
             <div className="text-sm text-gray-600">
