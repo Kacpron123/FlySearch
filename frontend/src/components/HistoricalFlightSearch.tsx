@@ -37,12 +37,12 @@ export default function HistoricalFlightSearch() {
 
   return (
     <div className="bg-white rounded-xl shadow p-6 mt-6">
-      <h2 className="text-xl font-semibold mb-4">✈️ Wyszukaj historyczne loty</h2>
+      <h2 className="text-xl font-semibold mb-4">Search history flight</h2>
       <div className="grid md:grid-cols-3 gap-4 mb-6">
 
         <div className="flex flex-col">
           <label className="text-sm text-gray-600 mb-1">
-            Lotnisko źródłowe (ICAO)
+            Departure airport
           </label>
           <input
             type="text"
@@ -55,7 +55,7 @@ export default function HistoricalFlightSearch() {
 
         <div className="flex flex-col">
           <label className="text-sm text-gray-600 mb-1">
-            Lotnisko docelowe (ICAO)
+            Destination airport
           </label>
           <input
             type="text"
@@ -68,7 +68,7 @@ export default function HistoricalFlightSearch() {
 
         <div className="flex flex-col">
           <label className="text-sm text-gray-600 mb-1">
-            Data lotu
+            Flight date
           </label>
           <input
             type="date"
@@ -84,14 +84,14 @@ export default function HistoricalFlightSearch() {
         disabled={loading || !date}
         className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400"
       >
-        {loading ? 'Pobieranie danych...' : 'Szukaj historycznych lotów'}
+        {loading ? 'Fetching data...' : 'Search historical flights'}
       </button>
 
       {error && <div className="mt-4 p-3 bg-red-100 text-red-700 rounded">{error}</div>}
 
       {results && results.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-lg font-semibold mb-3">Znalezione loty ({results.length}):</h3>
+          <h3 className="text-lg font-semibold mb-3">Found flights ({results.length}):</h3>
           <div className="space-y-3">
             {results.map((flight, idx) => (
               <div key={idx} className="border rounded-lg p-3">
@@ -102,7 +102,7 @@ export default function HistoricalFlightSearch() {
                   <div>🛫 Odlot: {new Date(flight.departure_time * 1000).toLocaleString()}</div>
                   <div>🛬 Przylot: {new Date(flight.arrival_time * 1000).toLocaleString()}</div>
                 </div>
-                <div className="text-xs text-gray-500">Samolot: {flight.aircraft_code || 'Brak danych'}</div>
+                <div className="text-xs text-gray-500">Plane: {flight.aircraft_code || 'Brak danych'}</div>
               </div>
             ))}
           </div>
@@ -110,7 +110,7 @@ export default function HistoricalFlightSearch() {
       )}
       {results && results.length === 0 && !error && (
         <div className="mt-4 text-yellow-700 bg-yellow-50 p-3 rounded">
-          Brak lotów dla tej trasy w wybranym dniu.
+          No flights found for this route on the selected date.
         </div>
       )}
     </div>

@@ -11,7 +11,7 @@ export default function Statistics() {
     const fetchStats = async () => {
       try {
         const res = await fetch(`${API_BASE}/statistics`, { method: 'POST' });
-        if (!res.ok) throw new Error('Nie udało się pobrać statystyk');
+        if (!res.ok) throw new Error('Failed to fetch statistics');
         const data = await res.json();
         setStats(data);
       } catch (err) {
@@ -23,17 +23,17 @@ export default function Statistics() {
     fetchStats();
   }, []);
 
-  if (loading) return <div className="text-center p-6">Ładowanie statystyk...</div>;
+  if (loading) return <div className="text-center p-6">Loading statistics...</div>;
   if (error) return <div className="text-red-600 text-center p-6">{error}</div>;
 
   return (
     <div className="bg-white rounded-xl shadow p-6">
-      <h3 className="text-xl font-semibold mb-4">Baza danych lotniczych</h3>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard title="Kraje" value={stats?.countries || 0} />
-        <StatCard title="Lotniska" value={stats?.airports || 0} />
-        <StatCard title="Linie lotnicze" value={stats?.airlines || 0} />
-        <StatCard title="Trasy" value={stats?.routes || 0} />
+      <h3 className="text-xl font-semibold mb-4">Database statistics</h3>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        {/*<StatCard title="Countries" value={stats?.countries || 0} />*/}
+        <StatCard title="Airports" value={stats?.airports || 0} />
+        <StatCard title="Airlines" value={stats?.airlines || 0} />
+        <StatCard title="Routes" value={stats?.routes || 0} />
       </div>
     </div>
   );

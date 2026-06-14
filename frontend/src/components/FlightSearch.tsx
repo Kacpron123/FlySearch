@@ -39,7 +39,7 @@ export default function FlightSearch() {
 
         <div className="flex flex-col">
           <label className="text-sm text-gray-600 mb-1">
-            Lotnisko źródłowe
+            Airport source
           </label>
           <input
             type="text"
@@ -52,7 +52,7 @@ export default function FlightSearch() {
 
         <div className="flex flex-col">
           <label className="text-sm text-gray-600 mb-1">
-            Lotnisko docelowe
+            Airport destination
           </label>
           <input
             type="text"
@@ -65,7 +65,7 @@ export default function FlightSearch() {
 
         <div className="flex flex-col">
           <label className="text-sm text-gray-600 mb-1">
-            Maksymalna liczba przesiadek
+            Max number of stops
           </label>
           <input
             type="number"
@@ -90,7 +90,7 @@ export default function FlightSearch() {
 
       {results && results.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-xl font-semibold mb-3">Znalezione połączenia:</h3>
+          <h3 className="text-xl font-semibold mb-3">Found flights:</h3>
           {results.map((route, idx) => (
             <div key={idx} className="border-t py-3 first:border-t-0">
               <div className="flex flex-col">
@@ -101,8 +101,8 @@ export default function FlightSearch() {
                 ))}
               </div>
               <div className="text-gray-600">
-                Przesiadki: {route.stops} &nbsp;|&nbsp;
-                Linie lotnicze: {route.airlines.join(', ')}
+                Stops: {route.stops} &nbsp;|&nbsp;
+                Airlines: {route.airlines.join(', ')}
               </div>
             </div>
           ))}
@@ -110,7 +110,7 @@ export default function FlightSearch() {
       )}
       {results && results.length === 0 && !error && (
         <div className="mt-4 text-yellow-700 bg-yellow-50 p-3 rounded">
-          Brak połączeń dla tych kryteriów.
+          No flights found for these criteria.
         </div>
       )}
     </div>

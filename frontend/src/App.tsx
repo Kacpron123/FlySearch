@@ -23,10 +23,10 @@ function App() {
                   : 'bg-white text-gray-700 hover:bg-gray-200'
               }`}
             >
-              {tab === 'flights' && '🔍 Znajdź lot'}
-              {tab === 'airports' && '🛫 Szukaj lotniska'}
-              {tab === 'stats' && '📊 Statystyki'}
-              {tab === 'history' && 'History'}
+              {tab === 'flights' && 'Find flight'}
+              {tab === 'airports' && 'Search airport'}
+              {tab === 'stats' && 'View statistics'}
+              {tab === 'history' && 'View history'}
             </button>
           ))}
         </div>

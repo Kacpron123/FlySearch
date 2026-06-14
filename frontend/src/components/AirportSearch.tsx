@@ -21,7 +21,7 @@ export default function AirportSearch() {
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.detail || 'Błąd wyszukiwania');
+        throw new Error(err.detail || 'Error searching');
       }
       const data = await res.json();
       setResults(data);
@@ -37,7 +37,7 @@ export default function AirportSearch() {
       <div className="flex gap-4 mb-6">
         <input
           type="text"
-          placeholder="Nazwa miasta, lotniska lub kod (np. Warsaw)"
+          placeholder="Name of the city, county or Code"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="flex-1 border rounded-lg px-4 py-2"
@@ -66,10 +66,10 @@ export default function AirportSearch() {
           <table className="min-w-full table-auto">
             <thead className="bg-gray-100">
               <tr>
-                <th className="px-4 py-2 text-left">Kod</th>
-                <th className="px-4 py-2 text-left">Nazwa</th>
-                <th className="px-4 py-2 text-left">Miasto</th>
-                <th className="px-4 py-2 text-left">Kraj</th>
+                <th className="px-4 py-2 text-left">Code</th>
+                <th className="px-4 py-2 text-left">Name</th>
+                <th className="px-4 py-2 text-left">City</th>
+                <th className="px-4 py-2 text-left">Country</th>
               </tr>
             </thead>
             <tbody>
@@ -86,7 +86,7 @@ export default function AirportSearch() {
         </div>
       )}
       {results.length === 0 && query && !loading && !error && (
-        <div className="text-gray-500 text-center py-4">Brak wyników</div>
+        <div className="text-gray-500 text-center py-4">No results</div>
       )}
     </div>
   );
