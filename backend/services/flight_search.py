@@ -37,8 +37,28 @@ class FlightSearchService:
 
     def _load_airport_data(self):
         with get_session() as session:
-            result = session.run("MATCH (a:Airport) RETURN a.code as code, a.name as name, a.lat as lat, a.lng as lng")
-            return {record["code"]: {"name": record["name"], "lat": record["lat"], "lng": record["lng"]} for record in result}
+            result = session.run("""
+                MATCH (a:Airport)
+                OPTIONAL MATCH (a)-[:IN_CITY]->(city:City)
+                RETURN a.code as code,
+                       a.name as name,
+                       a.lat as lat,
+                       a.lng as lng,
+                       coalesce(city.name, 'Unknown') as city
+            """)
+            data = {}
+            for record in result:
+                city = record["city"]
+                if city == 'Unknown':
+                    city = record["name"].split(',')[0]
+
+                data[record["code"]] = {
+                    "name": record["name"],
+                    "city": city,
+                    "lat": record["lat"],
+                    "lng": record["lng"]
+                }
+            return data
 
     def _resolve_airports(self, query: str) -> List[str]:
         query = query.upper().strip()
@@ -102,7 +122,7 @@ class FlightSearchService:
 
         if set(sources) & destinations:
             shared_code = list(set(sources) & destinations)[0]
-            names = [self._airport_data.get(shared_code, {}).get("name", shared_code)]
+            names = [self._airport_data.get(shared_code, {}).get("city", shared_code)]
             coords = [{"lat": self._airport_data.get(shared_code, {}).get("lat", 0.0),
                        "lng": self._airport_data.get(shared_code, {}).get("lng", 0.0)}]
             return [FlightPath(path=[shared_code], airport_names=names, coordinates=coords, airlines=[], stops=0, total_distance=0.0)]
@@ -146,7 +166,7 @@ class FlightSearchService:
                 current, path, airlines, stops, total_dist = queue.popleft()
 
                 if current in destinations and stops > 0:
-                    names = [self._airport_data.get(code, {}).get("name", code) for code in path]
+                    names = [self._airport_data.get(code, {}).get("city", code) for code in path]
                     coords = [{"lat": self._airport_data.get(code, {}).get("lat", 0.0),
                                "lng": self._airport_data.get(code, {}).get("lng", 0.0)} for code in path]
                     paths.append(FlightPath(
@@ -180,7 +200,8 @@ class FlightSearchService:
         sources = self._resolve_airports(source_query)
         destinations = self._resolve_airports(dest_query)
 
-        if not sources or not destinations: return None
+        if not sources or not destinations:
+            return None
 
         with get_session() as session:
             result = session.run(
@@ -203,7 +224,7 @@ class FlightSearchService:
                 stops = len(airports) - 2 if len(airports) > 2 else 0
 
                 airlines = [self._get_airline_for_route(airports[i], airports[i+1]) for i in range(len(airports) - 1)]
-                names = [self._airport_data.get(code, {}).get("name", code) for code in airports]
+                names = [self._airport_data.get(code, {}).get("city", code) for code in airports]
                 coords = [{"lat": self._airport_data.get(code, {}).get("lat", 0.0),
                            "lng": self._airport_data.get(code, {}).get("lng", 0.0)} for code in airports]
 

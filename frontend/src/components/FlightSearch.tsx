@@ -18,7 +18,6 @@ interface FlightPath {
   total_distance?: number;
 }
 
-// Komponent otrzymuje funkcję onSelectFlight, którą wywoła po kliknięciu w wynik
 export default function FlightSearch({ onSelectFlight }: { onSelectFlight: (f: FlightPath) => void }) {
   const [source, setSource] = useState('WAW');
   const [destination, setDestination] = useState('LHR');
@@ -49,7 +48,6 @@ export default function FlightSearch({ onSelectFlight }: { onSelectFlight: (f: F
 
   return (
     <div className="space-y-4">
-      {/* Pola wyszukiwania */}
       <div className="grid grid-cols-1 gap-3">
         <input
           type="text"
@@ -84,23 +82,26 @@ export default function FlightSearch({ onSelectFlight }: { onSelectFlight: (f: F
 
       {error && <div className="p-3 bg-red-100 text-red-700 rounded text-sm">{error}</div>}
 
-      {/* Lista wyników */}
       <div className="space-y-2 mt-4">
         {results?.map((flight, idx) => (
           <div
             key={idx}
-            // To jest kluczowy moment: kliknięcie wywołuje funkcję onSelectFlight,
-            // która przekazuje obiekt lotu do App.tsx, a ta do FlightMap
             onClick={() => onSelectFlight(flight)}
-            className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition shadow-sm"
+            className="p-4 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-500 transition shadow-sm"
           >
             <div className="font-bold text-gray-800">{flight.from} ➔ {flight.to}</div>
             <div className="text-sm text-gray-600">
-              {flight.stops} przesiadki | ~{flight.total_distance} km
+              {flight.stops} transits | ~{flight.total_distance} km
             </div>
-            <div className="text-xs text-gray-500 truncate mt-1">
-              {flight.airlines.join(', ')}
-            </div>
+            {flight.stops > 0 ? (
+                <div className="text-xs text-blue-600 mt-2">
+                Transits: {
+                    flight.airport_names.slice(1, -1).join(', ')
+                  }
+                </div>
+              ) : (
+                <div className="text-xs text-green-300 mt-2">Direct Flight</div>
+              )}
           </div>
         ))}
       </div>

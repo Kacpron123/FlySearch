@@ -2,48 +2,52 @@ import { useState, useEffect } from 'react';
 
 const API_BASE = 'http://localhost:8000';
 
-export default function Statistics() {
-  const [stats, setStats] = useState(null);
+export default function Statistics({ onShowHubs }: { onShowHubs: (hubs: any[]) => void }) {
+  const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/statistics`, { method: 'POST' });
-        if (!res.ok) throw new Error('Failed to fetch statistics');
-        const data = await res.json();
-        setStats(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchStats();
+    fetch(`${API_BASE}/statistics`, { method: 'POST' })
+      .then(res => res.json())
+      .then(data => setStats(data))
+      .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="text-center p-6">Loading statistics...</div>;
-  if (error) return <div className="text-red-600 text-center p-6">{error}</div>;
+  const showHubs = async () => {
+    const res = await fetch(`${API_BASE}/statistics/hubs`);
+    const data = await res.json();
+    onShowHubs(data);
+  };
+
+  if (loading) return <div>Loading...</div>;
 
   return (
-    <div className="bg-white rounded-xl shadow p-6">
-      <h3 className="text-xl font-semibold mb-4">Database statistics</h3>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        {/*<StatCard title="Countries" value={stats?.countries || 0} />*/}
-        <StatCard title="Airports" value={stats?.airports || 0} />
-        <StatCard title="Airlines" value={stats?.airlines || 0} />
-        <StatCard title="Routes" value={stats?.routes || 0} />
+    <div className="space-y-6">
+      <div className="bg-white rounded-xl shadow p-6">
+        <h3 className="text-xl font-semibold mb-4">Database statistics</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard title="Airports" value={stats?.airports || 0} />
+          <StatCard title="Airlines" value={stats?.airlines || 0} />
+          <StatCard title="Routes" value={stats?.routes || 0} />
+          <StatCard title="Cities" value={stats?.cities || 0} />
+        </div>
+
+        <button
+          onClick={showHubs}
+          className="mt-6 w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
+        >
+          Show top 20 hubs
+        </button>
       </div>
     </div>
   );
 }
 
-function StatCard({ title, value }) {
+function StatCard({ title, value }: { title: string, value: number }) {
   return (
     <div className="bg-gray-50 p-4 rounded-lg text-center">
-      <div className="text-2xl font-bold text-blue-600">{value.toLocaleString()}</div>
-      <div className="text-gray-600">{title}</div>
+      <div className="text-xl font-bold text-blue-60">{value.toLocaleString()}</div>
+      <div className="text-gray-500 text-xs uppercase">{title}</div>
     </div>
   );
 }

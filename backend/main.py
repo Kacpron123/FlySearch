@@ -147,6 +147,21 @@ async def search_airports(request: AirportSearchRequest):
         """, norm_query=normalized_query, limit=request.limit)
         return [dict(record) for record in result]
 
+@app.get("/statistics/hubs", tags=["System"])
+async def get_top_hubs():
+    if not test_connection(): raise HTTPException(status_code=503, detail="DB Error")
+    with get_session() as session:
+        # Pobieramy top 20 lotnisk z największym hub_score
+        result = session.run("""
+            MATCH (a:Airport)
+            OPTIONAL MATCH (a)-[:IN_CITY]->(city:City)
+            RETURN a.code as code, a.name as name, a.lat as lat, a.lng as lng,
+                   coalesce(a.hub_score, 0.0) as hub_score,
+                   coalesce(city.name, 'Unknown') as city
+            ORDER BY hub_score DESC LIMIT 20
+        """)
+        return [dict(record) for record in result]
+
 @app.post("/flights/direct", response_model=List[DirectFlightResponse], tags=["Flights"])
 async def direct_flights(request: DirectFlightRequest):
     flights = flight_service.find_direct_flights(request.source, request.destination)

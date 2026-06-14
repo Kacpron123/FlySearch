@@ -4,6 +4,7 @@ import AirportSearch from './components/AirportSearch';
 import Statistics from './components/Statistics';
 import HistoricalFlightSearch from './components/HistoricalFlightSearch';
 import FlightMap from './components/FlightMap';
+import HubMap from './components/HubMap';
 
 interface FlightPath {
   path: string[];
@@ -19,10 +20,16 @@ interface FlightPath {
 function App() {
   const [activeTab, setActiveTab] = useState('flights');
   const [selectedFlight, setSelectedFlight] = useState<FlightPath | null>(null);
+  const [hubData, setHubData] = useState<any[] | null>(null);
+
+  const handleShowHubs = (data: any[]) => {
+    setSelectedFlight(null);
+    setHubData(data);
+  };
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-100">
-      {/* Lewy panel */}
+      {/* left */}
       <div className="w-1/3 h-full overflow-y-auto p-6 border-r border-gray-200 bg-white">
         <h1 className="text-2xl font-bold mb-6 text-center">✈️ FlySearch</h1>
 
@@ -42,26 +49,25 @@ function App() {
 
         {activeTab === 'flights' && <FlightSearch onSelectFlight={setSelectedFlight} />}
         {activeTab === 'airports' && <AirportSearch />}
-        {activeTab === 'stats' && <Statistics />}
+        {activeTab === 'stats' && <Statistics onShowHubs={handleShowHubs} />}
         {activeTab === 'history' && <HistoricalFlightSearch />}
       </div>
 
-      {/* Prawy panel - Mapa */}
-      <div className="w-2/3 h-full bg-gray-50 p-4">
+      <section className="w-2/3 h-full p-4">
         {selectedFlight ? (
-          <div className="h-full w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200">
-            <FlightMap
-              key={selectedFlight.path.join('-')}
-              coordinates={selectedFlight.coordinates}
-              airportNames={selectedFlight.airport_names}
-            />
-          </div>
+          <FlightMap
+            key={selectedFlight.path.join('-')}
+            coordinates={selectedFlight.coordinates}
+            airportNames={selectedFlight.airport_names}
+          />
+        ) : hubData ? (
+          <HubMap hubs={hubData} />
         ) : (
-          <div className="flex items-center justify-center h-full text-gray-400 italic">
-            Wyszukaj i wybierz trasę, aby zobaczyć ją na mapie
+          <div className="flex items-center justify-center h-full text-gray-400">
+            Select a flight or show hubs
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
